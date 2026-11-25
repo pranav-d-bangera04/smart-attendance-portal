@@ -1,0 +1,147 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fb">
+
+    <title>Faculty Portal | NMAMIT Attendance Portal</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="../assets/css/faculty-dashboard.css">
+<script src="../assets/js/faculty-dashboard.js?v=20261125-single-device-login" defer></script>
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+
+        <a class="brand" href="#overview">
+            <i>▦</i>
+            <span>
+                NMAMIT
+                <small>ATTENDANCE PORTAL</small>
+            </span>
+        </a>
+
+        <p class="caption">FACULTY WORKSPACE</p>
+
+        <!-- Navigation -->
+        <nav aria-label="Faculty navigation">
+
+            <a data-view="overview" href="#overview">
+                ▦ <span>Overview</span>
+            </a>
+
+            <a data-view="classes" href="#classes">
+                ▣ <span>My classes</span>
+            </a>
+
+            <a data-view="attendance" href="#attendance">
+                ▤ <span>Attendance</span>
+            </a>
+
+            <a data-view="sessions" href="#sessions">
+                ▧ <span>QR sessions</span>
+            </a>
+
+            <a data-view="students" href="#students">
+                ♙ <span>Students</span>
+            </a>
+
+            <a data-view="reports" href="#reports">
+                ▥ <span>Reports</span>
+            </a>
+
+        </nav>
+
+        <!-- Sidebar Bottom -->
+        <div class="side-bottom">
+
+            <div class="demo-note">
+                <b>Frontend demo</b>
+                <p>
+                    Sample data is stored in this browser only.
+                    Connect the backend for live attendance.
+                </p>
+            </div>
+
+            <div class="user">
+                <i>AS</i>
+                <span>
+                    <b>Dr. Ananya Shetty</b>
+                    <small>Faculty</small>
+                </span>
+            </div>
+
+        </div>
+
+    </aside>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="shade" class="shade"></div>
+
+    <!-- Main Content -->
+    <main>
+
+        <!-- Header -->
+        <header>
+
+            <button
+                id="menu"
+                aria-label="Open navigation"
+                aria-expanded="false"
+            >
+                ☰
+            </button>
+
+            <div class="crumb">
+                Faculty workspace
+                <b>/</b>
+                <strong id="crumb">Overview</strong>
+            </div>
+
+            <div class="actions">
+
+                <span class="semester">
+                    Odd Semester 2026–27
+                </span>
+
+                <div class="topuser">
+                    <i>AS</i>
+                    <span>
+                        <b>Dr. Ananya Shetty</b>
+                        <small>Computer Science</small>
+                    </span>
+                </div>
+
+            </div>
+
+        </header>
+
+        <!-- Dynamic Page Content -->
+        <div id="view" class="page"></div>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div
+        id="toast"
+        class="toast"
+        role="status"
+    ></div>
+
+</body>
+</html>
+

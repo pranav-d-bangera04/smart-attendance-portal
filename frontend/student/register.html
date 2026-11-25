@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Create student account | NMAMIT Attendance Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/student-register.css">
+  <script src="../assets/js/student-register.js" defer></script>
+</head>
+<body>
+  <main class="register-shell">
+    <a class="brand" href="/login.html"><span class="brand-mark">▦</span><span>NMAMIT<small>ATTENDANCE PORTAL</small></span></a>
+    <section class="register-card">
+      <p class="eyebrow">STUDENT REGISTRATION</p>
+      <h1>Create your account</h1>
+      <p class="intro">Enter your details and choose your section. We will connect your account to the subjects and lecturers assigned to that section.</p>
+      <form id="register-form">
+        <label>Full name<input name="full_name" autocomplete="name" required maxlength="120" placeholder="Your name"></label>
+        <label>USN<input name="usn" autocomplete="username" required maxlength="32" placeholder="Your university seat number"></label>
+        <label>College email<input name="email" type="email" autocomplete="email" required maxlength="190" placeholder="you@nmamit.in"><small>Use your NMAMIT college email.</small></label>
+        <label>Section<select name="section" id="section-choice" required><option value="">Loading sections…</option></select><small>This enrolls you in every class and subject with this section label.</small></label>
+        <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
+        <label>Confirm password<input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required placeholder="Type your password again"></label>
+        <button class="submit" type="submit">Create student account</button>
+        <p class="message" id="form-message" role="status" aria-live="polite"></p>
+      </form>
+      <section id="success" class="success hidden" role="status">
+        <span class="success-mark">✓</span>
+        <h2>Account created</h2>
+        <p>Your account is enrolled in the classes for your section. When a lecturer starts attendance, scan that class QR and sign in with your USN or college email and password.</p>
+        <a href="/login.html">Return to sign in</a>
+      </section>
+      <p class="back-link"><a href="/login.html">← Back to sign in</a></p>
+    </section>
+    <footer>NMAMIT Attendance Portal · Student accounts are linked to all classes assigned to the selected section.</footer>
+  </main>
+</body>
+</html>
+
+
