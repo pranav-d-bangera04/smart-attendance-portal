@@ -1,4 +1,4 @@
-import base64
+﻿import base64
 from contextlib import contextmanager
 from io import BytesIO
 from datetime import date, datetime, time, timedelta, timezone
@@ -84,6 +84,39 @@ def required_text(data, name, limit=190):
     return value
 
 
+def valid_coordinates(latitude, longitude):
+    try:
+        latitude = float(latitude)
+        longitude = float(longitude)
+    except (TypeError, ValueError):
+        return None
+
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        return None
+
+    return latitude, longitude
+
+
+def calculate_distance(lat1, lon1, lat2, lon2):
+    from math import radians, sin, cos, sqrt, atan2
+
+    earth_radius = 6371000
+
+    lat1, lon1, lat2, lon2 = map(
+        radians, [lat1, lon1, lat2, lon2]
+    )
+
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+
+    a = (
+        sin(dlat / 2) ** 2
+        + cos(lat1) * cos(lat2) * sin(dlon / 2) ** 2
+    )
+
+    return earth_radius * 2 * atan2(sqrt(a), sqrt(1 - a))
+
+
 def course_is_owned(cursor, faculty_id, class_id):
     cursor.execute(
         "SELECT id, name, code, section, room, class_days, start_time, end_time, (SELECT COUNT(DISTINCT ss.student_id) FROM student_sections ss WHERE ss.section=classes.section) AS student_count FROM classes "
@@ -91,7 +124,6 @@ def course_is_owned(cursor, faculty_id, class_id):
         (class_id, faculty_id),
     )
     return cursor.fetchone()
-
 
 def get_qr_session(cursor, qr_token):
     try:
@@ -101,7 +133,8 @@ def get_qr_session(cursor, qr_token):
 
     cursor.execute(
         """SELECT s.id, s.faculty_id, s.class_id, s.subject_id,
-                  s.starts_at, s.expires_at, s.ended_at,
+          s.starts_at, s.expires_at, s.ended_at,
+          s.geofence_latitude, s.geofence_longitude, s.geofence_radius_m,
                   c.name AS class_name, c.code AS class_code,
                   c.section, c.room, b.name AS subject_name, b.code AS subject_code
            FROM attendance_sessions s
@@ -431,8 +464,22 @@ def register_student():
 @auth_required("faculty")
 def start_session():
     data = request.get_json(silent=True) or {}
+
     class_id = str(data.get("class_id", "")).strip()
     subject_id = str(data.get("subject_id", "")).strip()
+
+    coordinates = valid_coordinates(
+        data.get("latitude"),
+        data.get("longitude")
+    )
+
+    if coordinates is None:
+        return error(
+            "Faculty location is required. Please enable GPS and try again."
+        )
+
+    latitude, longitude = coordinates
+
     if not class_id or not subject_id:
         return error("Choose a class and subject.")
 
@@ -449,24 +496,46 @@ def start_session():
                WHERE class_id=%s AND subject_id=%s""",
             (class_id, subject_id),
         )
+
         if not cursor.fetchone():
             return error("That subject is not assigned to this class.", 400)
 
         cursor.execute(
             """UPDATE attendance_sessions SET ended_at=%s
-               WHERE faculty_id=%s AND ended_at IS NULL AND expires_at>%s""",
+               WHERE faculty_id=%s
+               AND ended_at IS NULL
+               AND expires_at>%s""",
             (now, g.user["sub"], now),
         )
+
         cursor.execute(
             """INSERT INTO attendance_sessions
-               (id,faculty_id,class_id,subject_id,starts_at,expires_at)
-               VALUES (%s,%s,%s,%s,%s,%s)""",
-            (session_id, g.user["sub"], class_id, subject_id, now, expires),
+               (id, faculty_id, class_id, subject_id,
+                starts_at, expires_at,
+                geofence_latitude, geofence_longitude,
+                geofence_radius_m)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,100)""",
+            (
+                session_id,
+                g.user["sub"],
+                class_id,
+                subject_id,
+                now,
+                expires,
+                latitude,
+                longitude,
+            ),
         )
 
     qr_token = create_qr_token(session_id, class_id, subject_id)
+
     public_base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
-    page = public_base + url_for("student_page") if public_base else url_for("student_page", _external=True)
+    page = (
+        public_base + url_for("student_page")
+        if public_base
+        else url_for("student_page", _external=True)
+    )
+
     qr_url = page + "?" + urlencode({"qr": qr_token})
     qr_data_url = make_qr_image(qr_url)
 
@@ -548,53 +617,109 @@ def attendance_session_info():
 @auth_required("student")
 def submit_attendance():
     data = request.get_json(silent=True) or {}
+
     token = str(data.get("qr_token", ""))
     device_id = str(data.get("device_id", "")).strip()
 
+    student_coordinates = valid_coordinates(
+        data.get("latitude"),
+        data.get("longitude")
+    )
+
+    if student_coordinates is None:
+        return error(
+            "Student location is required. Please enable location access."
+        )
+
+    student_latitude, student_longitude = student_coordinates
+
     if not device_id or len(device_id) != 36:
-     return error("Invalid device ID.",400)
+        return error("Invalid device ID.", 400)
 
     with database() as (_, cursor):
         session, issue = get_qr_session(cursor, token)
+
         if issue:
             return error(issue, 410)
 
+        if (
+            session["geofence_latitude"] is None
+            or session["geofence_longitude"] is None
+        ):
+            return error(
+                "This session has no saved classroom location. "
+                "Please ask your faculty to start a new session.",
+                400
+            )
+
         student_id = g.user["sub"]
+
         cursor.execute(
             """SELECT 1 FROM student_sections ss
                JOIN classes c ON c.section=ss.section
                JOIN class_subjects cs ON cs.class_id=c.id
-               WHERE ss.student_id=%s AND c.id=%s AND cs.subject_id=%s""",
+               WHERE ss.student_id=%s
+               AND c.id=%s
+               AND cs.subject_id=%s""",
             (student_id, session["class_id"], session["subject_id"]),
         )
+
         if not cursor.fetchone():
-            return error("You are not enrolled in this class and subject.", 403)
+            return error(
+                "You are not enrolled in this class and subject.",
+                403
+            )
+
+        distance = calculate_distance(
+            float(session["geofence_latitude"]),
+            float(session["geofence_longitude"]),
+            student_latitude,
+            student_longitude
+        )
+
+        if distance > float(session["geofence_radius_m"]):
+            return error(
+                f"You are outside the classroom attendance area. "
+                f"Distance: {round(distance)} metres.",
+                403
+            )
 
         cursor.execute(
-            "SELECT id FROM attendance_records WHERE session_id=%s AND student_id=%s",
+            """SELECT id FROM attendance_records
+               WHERE session_id=%s AND student_id=%s""",
             (session["id"], student_id),
         )
+
         if cursor.fetchone():
-            return error("Attendance was already submitted for this session.", 409)
+            return error(
+                "Attendance was already submitted for this session.",
+                409
+            )
 
         record_id = str(uuid4())
 
         try:
             cursor.execute(
                 """INSERT INTO attendance_records
-                (id,session_id,class_id,subject_id,student_id,device_id,status,review_status)
-                    VALUES (%s,%s,%s,%s,%s,%s,'verified','not_required')""",
-              (
-                     record_id, session["id"], session["class_id"], session["subject_id"],
-                     student_id, device_id,
-              ),
-            )
-        except IntegrityError:
-            return error(
-                "This student or device has already submitted attendance for this session.",
-                409
+                   (id, session_id, class_id, subject_id,
+                    student_id, device_id, status, review_status)
+                   VALUES (%s,%s,%s,%s,%s,%s,'verified','not_required')""",
+                (
+                    record_id,
+                    session["id"],
+                    session["class_id"],
+                    session["subject_id"],
+                    student_id,
+                    device_id,
+                ),
             )
 
+        except IntegrityError:
+            return error(
+                "This student or device has already submitted attendance "
+                "for this session.",
+                409
+            )
 
     return jsonify(
         attendance_id=record_id,
@@ -656,7 +781,7 @@ def class_students(class_id):
                 "full_name": row["full_name"],
                 "usn": row["usn"],
                 "email": row["email"],
-                "subjects": row["subject_list"] or "—",
+                "subjects": row["subject_list"] or "â€”",
                 "attendance_percent": pct,
                 "attended_sessions": attended,
                 "total_sessions": count,
@@ -831,6 +956,7 @@ if __name__ == "__main__":
         port=int(os.getenv("PORT", "5000")),
         debug=os.getenv("FLASK_DEBUG") == "1",
     )
+
 
 
 

@@ -56,7 +56,7 @@ if (!deviceId) {
       identity = document.querySelector("#identity").value.trim();
       const password = document.querySelector("#password").value;
       button.disabled = true;
-      showMessage("Checking your college account…");
+      showMessage("Checking your college accountΓÇª");
       try {
         const result = await api("/api/auth/login", {
           method: "POST",
@@ -77,9 +77,9 @@ if (!deviceId) {
     flow.innerHTML =
       '<div class="attendance-icon">✓</div><h2>Recording attendance</h2>' +
       '<p class="lead">Sign-in succeeded. Attendance is being submitted automatically.</p>' +
-      '<div class="class-panel"><strong>' + escapeHtml(sessionInfo.class_name) + ' · ' + escapeHtml(sessionInfo.section) + '</strong>' +
-      '<p>' + escapeHtml(sessionInfo.subject) + ' (' + escapeHtml(sessionInfo.subject_code) + ') · ' + escapeHtml(sessionInfo.room) +
-      '</p></div><p class="form-msg" id="message">Submitting attendance…</p>';
+      '<div class="class-panel"><strong>' + escapeHtml(sessionInfo.class_name) + ' | ' + escapeHtml(sessionInfo.section) + '</strong>' +
+      '<p>' + escapeHtml(sessionInfo.subject) + ' (' + escapeHtml(sessionInfo.subject_code) + ') | ' + escapeHtml(sessionInfo.room) +
+      '</p></div><p class="form-msg" id="message">Submitting attendanceΓÇª</p>';
   }
 
   function retrySubmission(message) {
@@ -98,15 +98,47 @@ if (!deviceId) {
   }
 
   async function submitAttendance() {
-    showMessage("Submitting attendance…");
+    showMessage("Getting your location. Please allow location access.");
+
+    if (!navigator.geolocation) {
+      retrySubmission("GPS is not supported by this browser.");
+      return;
+    }
+
+    let position;
+
+    try {
+      position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          reject,
+          {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0
+          }
+        );
+      });
+    } catch (error) {
+      retrySubmission("Unable to get your location. Please enable location permission and try again.");
+      return;
+    }
+
+    showMessage("Location received. Submitting attendance...");
+
     try {
       const result = await api("/api/attendance/submit", {
         method: "POST",
         body: JSON.stringify({
-           qr_token: qrToken,
-           device_id: deviceId})
+          qr_token: qrToken,
+          device_id: deviceId,
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude
+        })
       });
+
       showOutcome(result);
+
     } catch (issue) {
       if (issue.status === 409) showDuplicate(issue.message);
       else if (issue.status === 410) showExpired(issue.message);
@@ -114,8 +146,9 @@ if (!deviceId) {
         accessToken = "";
         renderLogin();
         showMessage("This account was signed in on another device. Sign in again to continue here.");
+      } else {
+        retrySubmission(issue.message);
       }
-      else retrySubmission(issue.message);
     }
   }
   function showOutcome(result) {
@@ -125,7 +158,7 @@ if (!deviceId) {
       '<h2>Attendance submitted</h2>' +
       '<p>' + escapeHtml(result.message) + '</p><div class="receipt">' +
       '<div><span>Student</span><strong>' + escapeHtml(identity) + '</strong></div>' +
-      '<div><span>Class</span><strong>' + escapeHtml(sessionInfo.class_name) + ' · ' + escapeHtml(sessionInfo.section) + '</strong></div>' +
+      '<div><span>Class</span><strong>' + escapeHtml(sessionInfo.class_name) + ' | ' + escapeHtml(sessionInfo.section) + '</strong></div>' +
       '<div><span>Subject</span><strong>' + escapeHtml(sessionInfo.subject) + '</strong></div>' +
       '<div><span>Attendance</span><strong>Present</strong></div>' +
       '<div><span>Submitted</span><strong>' + new Date().toLocaleString() + '</strong></div></div>' +
@@ -157,7 +190,7 @@ if (!deviceId) {
     }
     try {
       sessionInfo = await api("/api/attendance/session-info?qr=" + encodeURIComponent(qrToken));
-      chip.textContent = sessionInfo.class_name + " · " + sessionInfo.section + " · " + sessionInfo.subject;
+      chip.textContent = sessionInfo.class_name + " | " + sessionInfo.section + " | " + sessionInfo.subject;
       renderLogin();
     } catch (issue) {
       showExpired(issue.message);
@@ -166,4 +199,5 @@ if (!deviceId) {
 
   start();
 })();
+
 

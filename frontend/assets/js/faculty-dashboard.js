@@ -934,22 +934,55 @@ async function startSession() {
     const c = courseById(selected);
     if (!c) return notify("Create a class before starting attendance.");
     if (!c.subjects?.length) return notify("Add a subject to this class first.");
+
     const subjectId = document.querySelector("#session-subject")?.value || selectedSubjectId || c.subjects[0].id;
-    try {
-        const result = await api("/api/sessions", { method:"POST", body:JSON.stringify({
-            class_id:c.id,
-            subject_id:subjectId
-        }) });
-        session = { active:true, course:c.id, subjectId, sessionId:result.session_id, expiresAt:Date.parse(result.expires_at), qrImage:result.qr_image };
-        clearInterval(sessionCountdownTimer);
-        clearInterval(qrRefreshTimer);
-        go("sessions");
-        drawQR();
-        updateSessionCountdown();
-        sessionCountdownTimer = setInterval(updateSessionCountdown, 1000);
-        qrRefreshTimer = setInterval(refreshSessionQR, 10000);
-        notify("QR is active and refreshes every 10 seconds for two minutes.");
-    } catch (error) { notify(error.message); }
+
+    if (!navigator.geolocation) {
+        return notify("GPS is not supported by this browser.");
+    }
+
+    notify("Getting your location. Please allow location access.");
+
+    navigator.geolocation.getCurrentPosition(async (position) => {
+        try {
+            const result = await api("/api/sessions", {
+                method: "POST",
+                body: JSON.stringify({
+                    class_id: c.id,
+                    subject_id: subjectId,
+                    latitude: position.coords.latitude,
+                    longitude: position.coords.longitude
+                })
+            });
+
+            session = {
+                active: true,
+                course: c.id,
+                subjectId,
+                sessionId: result.session_id,
+                expiresAt: Date.parse(result.expires_at),
+                qrImage: result.qr_image
+            };
+
+            clearInterval(sessionCountdownTimer);
+            clearInterval(qrRefreshTimer);
+            go("sessions");
+            drawQR();
+            updateSessionCountdown();
+            sessionCountdownTimer = setInterval(updateSessionCountdown, 1000);
+            qrRefreshTimer = setInterval(refreshSessionQR, 10000);
+            notify("QR is active and refreshes every 10 seconds for two minutes.");
+
+        } catch (error) {
+            notify(error.message);
+        }
+    }, (error) => {
+        notify("Could not get your location. Please enable location permission and try again.");
+    }, {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0
+    });
 }
 /* =========================================
    21. EXPORT ATTENDANCE AS CSV
@@ -1285,10 +1318,13 @@ if (logoutButton) {
         } catch (error) {
             notify(error.message);
             logoutButton.disabled = false;
-            logoutButton.textContent = "↪ Logout";
+            logoutButton.textContent = "â†ª Logout";
         }
     });
 }
+
+
+
 
 
 
