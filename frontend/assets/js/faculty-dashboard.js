@@ -1254,6 +1254,41 @@ view = location.hash.slice(1) || "overview";
 
 render();
 loadPortalData();
+/* =========================================
+   26. FACULTY LOGOUT
+========================================= */
+
+const logoutButton = document.querySelector("#logout-btn");
+
+if (logoutButton) {
+    logoutButton.addEventListener("click", async () => {
+        logoutButton.disabled = true;
+        logoutButton.textContent = "Logging out...";
+
+        try {
+            const response = await fetch("/api/auth/logout", {
+                method: "POST",
+                headers: {
+                    Authorization: "Bearer " + API_TOKEN
+                }
+            });
+
+            if (!response.ok && response.status !== 401) {
+                throw new Error("Logout failed. Please try again.");
+            }
+
+            sessionStorage.removeItem("nmamit-access-token");
+            sessionStorage.removeItem("nmamit-user");
+
+            location.replace("/login.html");
+
+        } catch (error) {
+            notify(error.message);
+            logoutButton.disabled = false;
+            logoutButton.textContent = "↪ Logout";
+        }
+    });
+}
 
 
 

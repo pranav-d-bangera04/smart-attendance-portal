@@ -998,3 +998,19 @@ td small {
 
 .attendance-date-toolbar{display:grid;grid-template-columns:minmax(150px,210px) minmax(180px,260px) minmax(220px,1fr);align-items:end;gap:14px;margin:20px 0 12px}.attendance-date-toolbar .search{width:100%;height:38px;padding:0 11px;border:1px solid #dfe6ed;border-radius:7px;font:500 11px 'DM Sans',sans-serif}.date-status-filters{margin:12px 0 18px}.date-attendance-summary{display:flex;align-items:center;gap:18px;padding:14px;margin:12px 0;border:1px solid #e8edf1;border-radius:9px;background:#f9fbfd}.date-attendance-summary>div{display:grid;gap:3px;min-width:65px}.date-attendance-summary>div strong{color:#24394a;font:700 20px Manrope,sans-serif}.date-attendance-summary>div span,.date-attendance-summary p{color:#7d8a94;font-size:10px}.date-attendance-summary p{margin:0 0 0 auto;line-height:1.6;text-align:right}.session-subject-field{display:grid;gap:6px;min-width:190px;color:#5f6d78;font-size:10px;font-weight:700}.session-subject-field .select{height:38px;min-width:190px}
 @media(max-width:700px){.attendance-date-toolbar{grid-template-columns:1fr}.date-attendance-summary{align-items:flex-start;flex-wrap:wrap}.date-attendance-summary p{width:100%;margin:0;text-align:left}.session-subject-field,.session-subject-field .select{width:100%;min-width:0}}
+/* Faculty logout button */
+.logout-btn {
+    padding: 8px 14px;
+    border: 1px solid #e2e7ed;
+    border-radius: 7px;
+    background: #fff;
+    color: #d34b4b;
+    font: 600 11px 'DM Sans', sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.logout-btn:hover {
+    background: #fff3f3;
+    border-color: #efbcbc;
+}

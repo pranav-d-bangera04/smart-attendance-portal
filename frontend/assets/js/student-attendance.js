@@ -8,6 +8,13 @@
   let accessToken = "";
   let identity = "";
 
+  let deviceId = localStorage.getItem("attendance_device_id");
+
+if (!deviceId) {
+  deviceId = crypto.randomUUID();
+  localStorage.setItem("attendance_device_id", deviceId);
+}
+
   function setStep(number) {
     steps.forEach((item, index) => item.classList.toggle("current", index === number - 1));
   }
@@ -95,7 +102,9 @@
     try {
       const result = await api("/api/attendance/submit", {
         method: "POST",
-        body: JSON.stringify({ qr_token: qrToken })
+        body: JSON.stringify({
+           qr_token: qrToken,
+           device_id: deviceId})
       });
       showOutcome(result);
     } catch (issue) {

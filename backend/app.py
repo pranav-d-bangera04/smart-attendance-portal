@@ -214,7 +214,15 @@ def login():
         },
     )
 
-
+@app.post("/api/auth/logout")
+@auth_required("faculty")
+def logout():
+    with database() as (_, cursor):
+        cursor.execute(
+            "DELETE FROM user_login_sessions WHERE user_id=%s AND session_id=%s",
+            (g.user["sub"], g.user["sid"]),
+        )
+    return jsonify(logged_out=True)
 @app.get("/api/me")
 @auth_required()
 def me():
@@ -541,6 +549,10 @@ def attendance_session_info():
 def submit_attendance():
     data = request.get_json(silent=True) or {}
     token = str(data.get("qr_token", ""))
+    device_id = str(data.get("device_id", "")).strip()
+
+    if not device_id or len(device_id) != 36:
+     return error("Invalid device ID.",400)
 
     with database() as (_, cursor):
         session, issue = get_qr_session(cursor, token)
@@ -570,15 +582,19 @@ def submit_attendance():
         try:
             cursor.execute(
                 """INSERT INTO attendance_records
-                   (id,session_id,class_id,subject_id,student_id,status,review_status)
-                   VALUES (%s,%s,%s,%s,%s,'verified','not_required')""",
-                (
-                    record_id, session["id"], session["class_id"], session["subject_id"],
-                    student_id,
-                ),
+                (id,session_id,class_id,subject_id,student_id,device_id,status,review_status)
+                    VALUES (%s,%s,%s,%s,%s,%s,'verified','not_required')""",
+              (
+                     record_id, session["id"], session["class_id"], session["subject_id"],
+                     student_id, device_id,
+              ),
             )
         except IntegrityError:
-            return error("Attendance was already submitted for this session.", 409)
+            return error(
+                "This student or device has already submitted attendance for this session.",
+                409
+            )
+
 
     return jsonify(
         attendance_id=record_id,
