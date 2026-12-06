@@ -1,117 +1,219 @@
-# NMAMIT Attendance Portal
+# NMAMIT Smart Attendance Portal
 
-A Flask and MySQL attendance portal for faculty and students. Faculty create section and subject schedules, open short QR attendance sessions, and review present and absent students by date. Students create their own accounts, choose their section, and submit attendance by scanning the class QR code.
+A web-based attendance management system built using **Python Flask, JavaScript, HTML, CSS, and MySQL** for faculty and students of NMAMIT.
 
-## What the portal does
+The portal allows faculty to manage classes, generate QR codes for attendance, and view attendance reports. Students can register using their college details and mark attendance by scanning the classroom QR code.
 
-- Students register with their college email, USN, password, and section. They do not select a subject or lecturer.
-- Faculty add a subject for a section and enter its weekly schedule. Students registered in that section appear in the roster automatically, including for subjects added later.
-- Faculty generate a QR for a selected class and subject. The QR refreshes every 10 seconds; the attendance session closes after 2 minutes.
-- Students scan the QR, sign in with their college email and password, and are marked present if their account is eligible and they have not already submitted for that session.
-- Faculty choose a date and subject to see the section roster in USN order, with present and absent status. Absence is calculated only for completed sessions. If no session was held, the portal does not list students as absent for that date.
-- Each account has one active login. Signing in on another device replaces the earlier login; the earlier device must sign in again when it next makes a request.
-- GPS and geofencing are not used.
+## Features
+
+### Faculty Module
+- Faculty login and authentication.
+- Create and manage classes, subjects, sections, and schedules.
+- Generate QR codes for attendance sessions.
+- QR codes refresh every **10 seconds**.
+- Each attendance session remains active for **2 minutes**.
+- View student attendance with Present and Absent status.
+- View attendance records by class, subject, and date.
+
+### Student Module
+- Student registration using college email, USN, password, and section.
+- Scan the classroom QR code to mark attendance.
+- Attendance is submitted after account and session validation.
+- Students cannot submit attendance more than once for the same session.
+
+### Security and Attendance Validation
+- **GPS-based geofencing:** The system checks the student's location against the faculty's session location.
+- **100-metre geofence radius:** Attendance submissions outside the permitted radius are rejected.
+- **Device-based login protection:** Each account has one active login. Logging in on another device replaces the previous active login.
+- Password-based authentication and protected API routes.
+
+## Technology Stack
+
+| Component | Technology |
+|---|---|
+| Frontend | HTML, CSS, JavaScript |
+| Backend | Python Flask |
+| Database | MySQL / MariaDB |
+| QR Code | Python QR code library |
+| Location validation | Browser Geolocation API |
+| Version control | Git and GitHub |
+
+## Project Structure
+
+```text
+smart-attendance-portal/
+│
+├── backend/
+│   ├── app.py
+│   └── bootstrap_faculty.py
+│
+├── frontend/
+│   ├── assets/
+│   │   └── js/
+│   ├── faculty/
+│   └── student/
+│
+├── database/
+│   ├── schema.sql
+│   ├── add_class_schedule.sql
+│   ├── add_single_device_login.sql
+│   └── remove_geofencing.sql
+│
+├── requirements.txt
+├── .env.example
+└── README.md
+```
 
 ## Requirements
 
 - Windows 10 or later
 - Python 3.10 or later
-- MySQL Server 8.0 or later and MySQL Workbench
+- MySQL 8.0 or compatible MariaDB
+- Git
+- A modern web browser
 
-Python packages are listed in `requirements.txt`.
+## Installation and Setup
 
-## First-time setup
+### 1. Clone the repository
 
-### 1. Create the database
-
-In MySQL Workbench, open and run `database/schema.sql`. It creates the `nmamit_attendance` database and the tables used by the application.
-
-### 2. Configure the application
-
-From PowerShell in the project folder, copy the example environment file and edit it:
-
-```powershell
-Copy-Item .env.example .env
-notepad .env
+```bash
+git clone https://github.com/pranav-d-bangera04/smart-attendance-portal.git
+cd smart-attendance-portal
 ```
 
-Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` to match your MySQL setup. Keep `DB_NAME=nmamit_attendance`. Replace `SECRET_KEY` with a long, random value. Do not share or upload `.env`.
+### 2. Create a virtual environment
 
-### 3. Create the Python environment and install packages
-
-```powershell
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+```bash
+python -m venv .venv
 ```
 
-If activation is blocked, use `\.venv\Scripts\python.exe` in place of `python` in the commands below.
-
-### 4. Create the first faculty account
+Activate it in PowerShell:
 
 ```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure the database
+
+1. Start your MySQL or MariaDB server.
+2. Open MySQL Workbench or another database client.
+3. Execute `database/schema.sql` to create the database and tables.
+
+### 5. Configure environment variables
+
+Copy `.env.example` to `.env` and configure the required database connection details and application secret.
+
+Example configuration:
+
+```env
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=nmamit_attendance
+DB_USER=root
+DB_PASSWORD=your_database_password
+SECRET_KEY=your_secret_key
+```
+
+Configure `COLLEGE_EMAIL_DOMAIN` if your college email domain differs from the default.
+
+For phone-based access through an HTTPS tunnel, configure `PUBLIC_BASE_URL` with the current HTTPS URL.
+
+**Important:** Never upload `.env` or expose database credentials and secret keys on GitHub.
+
+### 6. Create the first faculty account
+
+```bash
 python -m backend.bootstrap_faculty
 ```
 
-The command asks for the faculty name, college email, and a password of at least 8 characters. It does not print the password while you type.
+### 7. Run the application
 
-### 5. Start the server
-
-```powershell
+```bash
 python -m backend.app
 ```
 
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000) on the same computer. Keep this terminal open while using the site. Press **Ctrl+C** to stop the server.
+Open the application at:
 
-## Updating an existing database
+```text
+http://127.0.0.1:5000
+```
 
-Run only the migrations that match the database's current setup. Open each required `.sql` file in MySQL Workbench and execute it once:
+## Database Migrations
 
-1. `database/add_class_schedule.sql` — for databases created before weekly schedules and section-based student registration.
-2. `database/remove_geofencing.sql` — for databases that still have the old required GPS columns.
-3. `database/add_single_device_login.sql` — required to enable one active login per account.
+For an existing database, apply migrations only when required.
 
-New databases created with `database/schema.sql` already include the current tables and do not need these migrations.
+| SQL file | Purpose |
+|---|---|
+| `schema.sql` | Creates the database schema for a fresh installation. |
+| `add_class_schedule.sql` | Adds class schedule-related changes to older databases. |
+| `add_single_device_login.sql` | Adds support for single-device login protection. |
+| `remove_geofencing.sql` | Legacy migration that makes GPS location columns optional. |
 
-## Faculty workflow
+A fresh database created using the current `schema.sql` does not require these older migrations. Do not run legacy migrations unless your database specifically needs them.
 
-1. Sign in with the faculty college email and password.
-2. Open **My classes**. Enter a section, subject name and code, room if needed, and the days and times for that subject. To teach another subject to the same section, enter the same section again and add that subject's schedule.
-3. Open **QR sessions**, choose a class and subject, and generate the QR. The session stays open for 2 minutes.
-4. Open **Attendance**, choose the class, subject, and date. The list shows students in USN order, with present/absent counts and each student's submission time.
+## Application Workflow
 
-The roster is matched by the section label. Enter the same section spelling and spacing that students choose when registering.
+### Faculty Workflow
+1. Faculty signs in.
+2. Adds classes, subjects, sections, and schedules.
+3. Starts an attendance session for a selected class.
+4. The system generates a QR code that refreshes every 10 seconds.
+5. The attendance session expires after 2 minutes.
+6. Faculty views attendance records and Present/Absent status.
 
-## Student workflow
+### Student Workflow
+1. Student registers using college details.
+2. Scans the QR code displayed by the faculty.
+3. Signs in using their registered credentials.
+4. The system validates the QR session, account, device, and GPS location.
+5. Attendance is recorded when all validations succeed.
 
-1. Open **Create your account** and register using a college email ending in `@nmamit.in` by default, USN, a password of at least 8 characters, and a section. Set `COLLEGE_EMAIL_DOMAIN` in `.env` if your college uses a different email domain.
-2. Scan the current class QR code with the phone camera or Google Lens.
-3. Sign in with the college email and password. Attendance is submitted automatically for the selected class and subject.
+## GPS Geofencing
 
-## Use QR attendance from a phone
+The portal uses browser-based geolocation to support classroom attendance validation.
 
-The phone must be able to reach the server over HTTPS. Set `PUBLIC_BASE_URL` in `.env` to the HTTPS address being used, then restart the Flask server and generate a new QR code. For a temporary Cloudflare Tunnel, start the tunnel in a second terminal and use its HTTPS address for `PUBLIC_BASE_URL`. A phone cannot open `127.0.0.1` on the faculty computer.
+- Faculty location is captured when an attendance session is started.
+- Student location is obtained when attendance is submitted.
+- The backend calculates the distance between the two locations.
+- Attendance is rejected if the student is outside the configured **100-metre radius**.
 
-## API routes
+Location access must be permitted in the browser. For access from another device, use a secure HTTPS URL because browser geolocation requires a secure context.
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/auth/login` | Sign in as faculty or student |
-| `GET` | `/api/faculty/classes` | List the signed-in faculty member's classes |
-| `POST` | `/api/faculty/classes` | Add a subject and schedule for a section |
-| `GET` | `/api/public/sections` | List sections available during student registration |
-| `POST` | `/api/student/register` | Create a student account and register its section |
-| `POST` | `/api/sessions` | Start a 2-minute class and subject session |
-| `POST` | `/api/sessions/{session_id}/qr` | Refresh the session QR |
-| `POST` | `/api/sessions/{session_id}/end` | End a session early |
-| `GET` | `/api/attendance/session-info?qr=...` | Read the class information encoded by a QR |
-| `POST` | `/api/attendance/submit` | Submit attendance for the signed-in student |
-| `GET` | `/api/faculty/attendance?class_id=...&subject_id=...&date=YYYY-MM-DD` | List present and absent students for a date |
-| `GET` | `/api/faculty/classes/{class_id}/students?filter=all` | Get a class roster and attendance percentages |
-| `GET` | `/api/faculty/reports/{class_id}` | Get the class attendance summary |
+## API Endpoints
 
-Protected API routes require `Authorization: Bearer <access_token>`. A new login replaces the account's previous active login.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/login` | User login |
+| POST | `/api/student/register` | Student registration |
+| GET / POST | `/api/faculty/classes` | Retrieve or create classes |
+| GET | `/api/public/sections` | Retrieve available sections |
+| POST | `/api/sessions` | Create an attendance session |
+| POST | `/api/sessions/{session_id}/qr` | Generate or refresh QR data |
+| POST | `/api/sessions/{session_id}/end` | End an attendance session |
+| GET | `/api/attendance/session-info?qr=...` | Retrieve QR session information |
+| POST | `/api/attendance/submit` | Submit student attendance |
+| GET | `/api/faculty/attendance?class_id=...&subject_id=...&date=YYYY-MM-DD` | View attendance records |
+| GET | `/api/faculty/classes/{class_id}/students?filter=all` | Retrieve class students |
+| GET | `/api/faculty/reports/{class_id}` | View attendance reports |
 
-## Notes
+Protected API endpoints require authentication using a Bearer token.
 
-Flask's built-in server is for local development. Before using real student records in production, deploy behind HTTPS with a production WSGI server, protect database credentials, and configure backups and monitoring.
+## Security and Production Notes
+
+The Flask built-in server is intended for local development. Before using real student records in production:
+
+- Deploy behind HTTPS using a production WSGI server.
+- Protect database credentials and application secrets.
+- Configure regular database backups.
+- Set up application monitoring and error logging.
+- Apply appropriate access controls to student information.
+
+## Contributors
+
+Developed collaboratively as an academic project at **NMAMIT, Nitte University**.
